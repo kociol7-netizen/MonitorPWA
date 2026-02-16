@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Monitor Aktualizacji</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2196f3">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0;padding:10px}
+h1{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.box{background:#fff;padding:12px;border-radius:8px;box-shadow:0 0 4px rgba(0,0,0,.2)}
+textarea{width:100%;height:60px}
+button{margin-top:5px}
+</style>
+</head>
+<body>
+
+<h1>📊 Monitor Aktualizacji</h1>
+<button onclick="exportExcel()">📁 Eksport Excel</button>
+<div class="grid" id="container"></div>
+
+<script>
+if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js');}
+
+let data=Array(12).fill().map(()=>({text:"",time:null}));
+const container=document.getElementById("container");
+
+function render(){
+container.innerHTML="";
+data.forEach((item,i)=>{
+const d=document.createElement("div");
+d.className="box";
+d.innerHTML=`<h3>Pole ${i+1}</h3>
+<textarea>${item.text}</textarea>
+<button>Zapisz</button>
+<div></div>`;
+
+const t=d.querySelector("textarea");
+const b=d.querySelector("button");
+const info=d.querySelector("div");
+
+b.onclick=()=>{
+data[i].text=t.value;
+data[i].time=new Date();
+save();render();
+};
+
+info.innerText=item.time?timeDiff(item.time):"Brak danych";
+container.appendChild(d);
+});
+}
+
+function timeDiff(dt){
+const s=Math.floor((new Date()-new Date(dt))/1000);
+return "⏱ "+s+" sek temu";
+}
+
+function save(){
+localStorage.setItem("monitorData",JSON.stringify(data));
+}
+
+function load(){
+const d=localStorage.getItem("monitorData");
+if(d)data=JSON.parse(d);
+}
+
+function exportExcel(){
+let r=[["Nr","Opis","Data","Sekundy"]];
+data.forEach((it,i)=>{
+let d="",s="";
+if(it.time){
+const x=new Date(it.time);
+d=x.toLocaleString();
+s=Math.floor((new Date()-x)/1000);
+}
+r.push([i+1,it.text,d,s]);
+});
+const ws=XLSX.utils.aoa_to_sheet(r);
+const wb=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb,ws,"Dane");
+XLSX.writeFile(wb,"monitor.xlsx");
+}
+
+load();render();
+setInterval(render,1000);
+</script>
+</body>
+</html>
